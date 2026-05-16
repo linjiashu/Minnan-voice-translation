@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>闽南语语音合成系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .main-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            margin-bottom: 30px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+        }
+        
+        .section:last-child {
+            margin-bottom: 0;
+        }
+        
+        .section-title {
+            font-size: 1.3rem;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+        
+        .textarea-wrapper {
+            position: relative;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-family: inherit;
+            resize: vertical;
+            transition: all 0.3s ease;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+        
+        textarea::placeholder {
+            color: #aaa;
+        }
+        
+        .char-count {
+            position: absolute;
+            bottom: 10px;
+            right: 15px;
+            font-size: 0.85rem;
+            color: #999;
+        }
+        
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        
+        .control-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .control-label {
+            font-size: 0.95rem;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        .control-value {
+            font-size: 0.85rem;
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e0e0e0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            transition: transform 0.2s ease;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+        
+        .buttons-row {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #666;
+        }
+        
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        .btn-icon {
+            width: 20px;
+            height: 20px;
+        }
+        
+        .audio-section {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            display: none;
+        }
+        
+        .audio-section.active {
+            display: block;
+        }
+        
+        .audio-player {
+            width: 100%;
+            margin-bottom: 15px;
+        }
+        
+        audio {
+            width: 100%;
+            height: 45px;
+            border-radius: 8px;
+        }
+        
+        .audio-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .audio-text {
+            flex: 1;
+            font-size: 0.95rem;
+            color: #555;
+            min-width: 200px;
+        }
+        
+        .pronunciation-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+        
+        .pronunciation-result {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .pronunciation-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .pronunciation-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+        
+        .status-message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .status-message.error {
+            display: block;
+            background: #fee;
+            color: #c33;
+            border: 1px solid #fcc;
+        }
+        
+        .status-message.success {
+            display: block;
+            background: #efe;
+            color: #3c3;
+            border: 1px solid #cfc;
+        }
+        
+        .status-message.loading {
+            display: block;
+            background: #eef;
+            color: #33c;
+            border: 1px solid #ccf;
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .footer {
+            text-align: center;
+            color: white;
+            opacity: 0.8;
+            font-size: 0.9rem;
+            margin-top: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .main-card {
+                padding: 25px;
+            }
+            
+            .buttons-row {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎙️ 闽南语语音合成系统</h1>
+            <p>将汉字文本转换为自然流畅的闽南语语音</p>
+        </div>
+        
+        <div class="main-card">
+            <div id="statusMessage" class="status-message"></div>
+            
+            <div class="section">
+                <div class="section-title">输入文本</div>
+                <div class="textarea-wrapper">
+                    <textarea 
+                        id="textInput" 
+                        placeholder="请输入要转换为闽南语语音的文本..."
+                        maxlength="500"
+                    ></textarea>
+                    <div class="char-count"><span id="charCount">0</span>/500</div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-title">语音参数</div>
+                <div class="controls-grid">
+                    <div class="control-item">
+                        <div class="control-label">
+                            语速 <span class="control-value" id="speedValue">1.0x</span>
+                        </div>
+                        <input 
+                            type="range" 
+                            id="speedSlider" 
+                            min="0.5" 
+                            max="2.0" 
+                            step="0.1" 
+                            value="1.0"
+                        >
+                    </div>
+                    <div class="control-item">
+                        <div class="control-label">
+                            音量 <span class="control-value" id="volumeValue">100%</span>
+                        </div>
+                        <input 
+                            type="range" 
+                            id="volumeSlider" 
+                            min="0" 
+                            max="2" 
+                            step="0.1" 
+                            value="1.0"
+                        >
+                    </div>
+                    <div class="control-item">
+                        <div class="control-label">
+                            音调 <span class="control-value" id="pitchValue">1.0x</span>
+                        </div>
+                        <input 
+                            type="range" 
+                            id="pitchSlider" 
+                            min="0.5" 
+                            max="2.0" 
+                            step="0.1" 
+                            value="1.0"
+                        >
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="buttons-row">
+                    <button id="synthesizeBtn" class="btn btn-primary">
+                        <svg class="btn-icon" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10 3v7l5 3-1 1.7-6-3.5V3h2z"/>
+                        </svg>
+                        开始合成
+                    </button>
+                    <button id="pronunciationBtn" class="btn btn-secondary">
+                        <svg class="btn-icon" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M2 10a8 8 0 0116 0v2a8 8 0 01-16 0v-2zm10-2a10 10 0 100 20 10 10 0 000-20zm0-8v4m0 4v4"/>
+                        </svg>
+                        查看发音
+                    </button>
+                </div>
+            </div>
+            
+            <div id="audioSection" class="audio-section">
+                <div class="section-title">生成的语音</div>
+                <div class="audio-player">
+                    <audio id="audioPlayer" controls></audio>
+                </div>
+                <div class="audio-info">
+                    <div class="audio-text" id="audioText"></div>
+                    <button id="downloadBtn" class="btn btn-primary">
+                        <svg class="btn-icon" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10 3v10m0-10l-4 4m4-4l4 4M3 15v2a2 2 0 002 2h10a2 2 0 002-2v-2"/>
+                        </svg>
+                        下载MP3
+                    </button>
+                </div>
+                
+                <div id="pronunciationResult" class="pronunciation-section" style="display: none;">
+                    <div class="pronunciation-result" id="pojText"></div>
+                    <div class="pronunciation-list" id="pronunciationList"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>© 2026 闽南语语音合成系统 | 基于Coqui TTS深度学习框架</p>
+        </div>
+    </div>
+    
+    <script>
+        const textInput = document.getElementById('textInput');
+        const charCount = document.getElementById('charCount');
+        const speedSlider = document.getElementById('speedSlider');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const pitchSlider = document.getElementById('pitchSlider');
+        const speedValue = document.getElementById('speedValue');
+        const volumeValue = document.getElementById('volumeValue');
+        const pitchValue = document.getElementById('pitchValue');
+        const synthesizeBtn = document.getElementById('synthesizeBtn');
+        const pronunciationBtn = document.getElementById('pronunciationBtn');
+        const audioSection = document.getElementById('audioSection');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const audioText = document.getElementById('audioText');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const statusMessage = document.getElementById('statusMessage');
+        const pronunciationResult = document.getElementById('pronunciationResult');
+        const pojText = document.getElementById('pojText');
+        const pronunciationList = document.getElementById('pronunciationList');
+        
+        let currentAudioUrl = '';
+        let currentFilename = '';
+        
+        textInput.addEventListener('input', () => {
+            charCount.textContent = textInput.value.length;
+        });
+        
+        speedSlider.addEventListener('input', () => {
+            speedValue.textContent = speedSlider.value + 'x';
+        });
+        
+        volumeSlider.addEventListener('input', () => {
+            volumeValue.textContent = Math.round(volumeSlider.value * 100) + '%';
+        });
+        
+        pitchSlider.addEventListener('input', () => {
+            pitchValue.textContent = pitchSlider.value + 'x';
+        });
+        
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = 'status-message ' + type;
+            statusMessage.style.display = 'block';
+            
+            if (type !== 'loading') {
+                setTimeout(() => {
+                    statusMessage.style.display = 'none';
+                }, 5000);
+            }
+        }
+        
+        function setLoading(loading) {
+            synthesizeBtn.disabled = loading;
+            pronunciationBtn.disabled = loading;
+            
+            if (loading) {
+                synthesizeBtn.innerHTML = '<span class="loading-spinner"></span> 合成中...';
+            } else {
+                synthesizeBtn.innerHTML = `
+                    <svg class="btn-icon" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M10 3v7l5 3-1 1.7-6-3.5V3h2z"/>
+                    </svg>
+                    开始合成
+                `;
+            }
+        }
+        
+        async function synthesize() {
+            const text = textInput.value.trim();
+            
+            if (!text) {
+                showStatus('请输入要转换的文本', 'error');
+                return;
+            }
+            
+            setLoading(true);
+            showStatus('正在合成语音，请稍候...', 'loading');
+            
+            try {
+                const response = await fetch('/api/tts', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        text: text,
+                        speed: parseFloat(speedSlider.value),
+                        volume: parseFloat(volumeSlider.value),
+                        pitch: parseFloat(pitchSlider.value)
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentAudioUrl = data.audio_url;
+                    currentFilename = data.filename;
+                    
+                    audioPlayer.src = currentAudioUrl;
+                    audioText.textContent = '原文: ' + text;
+                    
+                    audioSection.classList.add('active');
+                    showStatus('语音合成成功！', 'success');
+                    
+                    pronunciationResult.style.display = 'none';
+                    
+                } else {
+                    showStatus('合成失败: ' + data.error, 'error');
+                }
+                
+            } catch (error) {
+                showStatus('网络错误: ' + error.message, 'error');
+            } finally {
+                setLoading(false);
+            }
+        }
+        
+        async function getPronunciation() {
+            const text = textInput.value.trim();
+            
+            if (!text) {
+                showStatus('请输入要查询发音的文本', 'error');
+                return;
+            }
+            
+            setLoading(true);
+            showStatus('正在查询发音...', 'loading');
+            
+            try {
+                const response = await fetch('/api/pronunciation', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ text: text })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    pojText.textContent = 'POJ: ' + data.poj;
+                    
+                    pronunciationList.innerHTML = '';
+                    data.pronunciations.forEach(p => {
+                        const item = document.createElement('span');
+                        item.className = 'pronunciation-item';
+                        item.textContent = p.char + ': ' + p.poj;
+                        pronunciationList.appendChild(item);
+                    });
+                    
+                    pronunciationResult.style.display = 'block';
+                    showStatus('发音查询成功！', 'success');
+                    
+                } else {
+                    showStatus('查询失败: ' + data.error, 'error');
+                }
+                
+            } catch (error) {
+                showStatus('网络错误: ' + error.message, 'error');
+            } finally {
+                setLoading(false);
+            }
+        }
+        
+        function downloadAudio() {
+            if (!currentFilename) {
+                showStatus('没有可下载的音频', 'error');
+                return;
+            }
+            
+            window.location.href = '/download/' + currentFilename;
+        }
+        
+        synthesizeBtn.addEventListener('click', synthesize);
+        pronunciationBtn.addEventListener('click', getPronunciation);
+        downloadBtn.addEventListener('click', downloadAudio);
+        
+        textInput.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') {
+                synthesize();
+            }
+        });
+    </script>
+</body>
+</html>
